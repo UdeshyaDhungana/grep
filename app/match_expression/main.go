@@ -77,7 +77,7 @@ func (a *SingleCharacter) NFA() *nfa.NFA {
 		case tokenizer.Digit:
 			return symbol >= '0' && symbol <= '9'
 		case tokenizer.AlphaNumeric:
-			return (symbol >= 'a' && symbol <= 'z') || (symbol >= 'A' && symbol <= 'Z') || (symbol == '_')
+			return (symbol >= 'a' && symbol <= 'z') || (symbol >= 'A' && symbol <= 'Z') || (symbol > '0' && symbol <= '9') || (symbol == '_')
 		case tokenizer.Literal:
 			if len(a.Token.Character) == 0 {
 				panic("Literal token has empty character")
