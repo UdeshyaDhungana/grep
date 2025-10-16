@@ -89,8 +89,27 @@ type Quantifier struct {
 	MatchExpression Expression
 }
 
-func (a *Quantifier) NFA() {
+// NFA provides NFA for Quantified expressions
+// We may need to add extra start and end state if any bugs arise in the future
+// This one I wrote in pure vibe (Not chatGPT, I just felt it'd work, let's see)
+func (a *Quantifier) NFA() *nfa.NFA {
+	// Kleene Plus case: Add epsilon transition from all the final states to the initial states
+	if a.Minimum == 1 && a.Maximum == -1 {
+		expressionNFA := a.MatchExpression.NFA()
+		for _, s := range expressionNFA.States {
+			if s.IsAccepting {
+				expressionNFA.AddTransition(s.ID, expressionNFA.Start, nil)
+			}
+		}
+		return expressionNFA
+	}
 
+	// Kleene star case
+	if a.Minimum == 0 && a.Maximum == -1 {
+		return nil
+	}
+
+	return nil
 }
 
 // Encompasses alphanumeric/digits/literal

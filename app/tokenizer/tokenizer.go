@@ -18,6 +18,8 @@ const (
 	QuantifierStart
 	QuantifierEnd
 	Comma
+	KleenePlus
+	KleeneStar
 	Literal
 )
 
@@ -49,6 +51,8 @@ func Tokenize(pattern string) []Token {
 			tokens = append(tokens, Token{Type: QuantifierStart})
 		case '}':
 			tokens = append(tokens, Token{Type: QuantifierEnd})
+		case '+':
+			tokens = append(tokens, Token{Type: KleenePlus})
 		case '[':
 			// See next character for Negative group case
 			if i == len(pattern)-1 {

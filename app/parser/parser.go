@@ -38,6 +38,17 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 				panic("End anchor is not at the end of the pattern")
 			}
 			withEndAnchor = true
+		case tokenizer.KleenePlus:
+			if len(matchExpressions) == 0 {
+				panic("Kleene plus applied without preceeding expression")
+			}
+			lastExpression := matchExpressions[len(matchExpressions)-1]
+			matchExpressions = matchExpressions[:len(matchExpressions)-1]
+			matchExpressions = append(matchExpressions, &matchexpression.Quantifier{
+				Minimum:         1,
+				Maximum:         -1,
+				MatchExpression: lastExpression,
+			})
 		default:
 			panic(fmt.Sprintf("Token type not handled. Type: %d", token.Type))
 		}
