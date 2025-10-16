@@ -1,11 +1,13 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"os"
-	"unicode/utf8"
+
+	"github.com/codecrafters-io/grep-starter-go/app/nfa"
+	"github.com/codecrafters-io/grep-starter-go/app/parser"
+	"github.com/codecrafters-io/grep-starter-go/app/tokenizer"
 )
 
 // Usage: echo <input_text> | your_program.sh -E <pattern>
@@ -23,11 +25,10 @@ func main() {
 		os.Exit(2)
 	}
 
-	ok, err := matchLine(line, pattern)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: %v\n", err)
-		os.Exit(2)
-	}
+	ok := matchLine(line, pattern)
+
+	// Use this for debugging
+	// ok, err := matchLine(line, pattern)
 
 	if !ok {
 		os.Exit(1)
@@ -36,18 +37,24 @@ func main() {
 	// default exit code is 0 which means success
 }
 
-func matchLine(line []byte, pattern string) (bool, error) {
-	if utf8.RuneCountInString(pattern) != 1 {
-		return false, fmt.Errorf("unsupported pattern: %q", pattern)
+func matchLine(line []byte, pattern string) bool {
+
+	tokens := tokenizer.Tokenize(pattern)
+
+	matchExpressions := parser.Parse(tokens, nil)
+
+	nfas := []*nfa.NFA{}
+
+	for _, matchExpression := range matchExpressions {
+		nfas = append(nfas, matchExpression.NFA())
 	}
 
-	var ok bool
+	finalNFA := nfa.ConcatList(nfas)
 
-	// You can use print statements as follows for debugging, they'll be visible when running tests.
-	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
-
-	// Uncomment this to pass the first stage
-	ok = bytes.ContainsAny(line, pattern)
-
-	return ok, nil
+	for i := range line {
+		if finalNFA.Process(line[i:]) {
+			return true
+		}
+	}
+	return false
 }

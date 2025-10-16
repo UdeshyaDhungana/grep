@@ -1,0 +1,15 @@
+
+
+Parse()
+=> Returns a list of MatchExpressions
+
+NFA()
+
+=> Convert each Match Expression to its NFA()
+
+=> Join these NFA's using concatenation rule
+
+NFA concatenation rule:
+
+ he NFA for the concatenation e1e2 connects the final arrow
+ of the e1 machine to the start of the e2 machine: 
