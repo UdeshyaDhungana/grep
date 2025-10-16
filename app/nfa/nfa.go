@@ -72,15 +72,17 @@ func (n *NFA) IsAccepting(stateID StateID) bool {
 	return state.IsAccepting
 }
 
-func (n *NFA) Process(inputText []byte) bool {
+func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 	// Step 1: start from epsilon-closure of the start state
 	currentStates := n.EpsilonClosure([]StateID{n.Start})
 
 	// Step 2: consume each symbol
 	for _, ch := range inputText {
 
+		// We are in the middle of the text, so if are in accepting state
+		// it should come without endAnchor
 		for currentState := range currentStates {
-			if n.IsAccepting(currentState) {
+			if !withEndAnchor && n.IsAccepting(currentState) {
 				return true
 			}
 		}
@@ -109,10 +111,12 @@ func (n *NFA) Process(inputText []byte) bool {
 	}
 
 	// Step 3: accept if any current state is accepting
+	// Every text in inputText will have been processed by now, so endAnchor will play no role here
 	for stateID := range currentStates {
 		if n.States[stateID].IsAccepting {
 			return true
 		}
 	}
+
 	return false
 }
