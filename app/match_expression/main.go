@@ -1,6 +1,9 @@
 package matchexpression
 
 import (
+	"fmt"
+	"slices"
+
 	"github.com/codecrafters-io/grep-starter-go/app/nfa"
 	"github.com/codecrafters-io/grep-starter-go/app/tokenizer"
 )
@@ -54,8 +57,28 @@ type NegativeGroup struct {
 	ListOfAvoids []SingleCharacter
 }
 
-func (a *NegativeGroup) NFA() {
+func (a *NegativeGroup) NFA() *nfa.NFA {
+	nfa := nfa.New()
 
+	startState := nfa.AddState(false)
+	endState := nfa.AddState(true)
+
+	nfa.AddTransition(startState, endState, func(symbol byte) bool {
+		avoidList := []byte{}
+
+		for _, avoid := range a.ListOfAvoids {
+			if avoid.Token.Type != tokenizer.Literal {
+				panic(fmt.Sprintf("NegativeGroup has non-literal token type: %d", avoid.Token.Type))
+			}
+
+			avoidList = append(avoidList, avoid.Token.Character[0])
+		}
+
+		// Transition is valid if the symbol is not present in the avoidList
+		return !slices.Contains(avoidList, symbol)
+	})
+
+	return nfa
 }
 
 type Quantifier struct {

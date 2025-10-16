@@ -20,7 +20,7 @@ func getSymbolCompliantFunction(token tokenizer.Token) func(symbol byte) bool {
 			// This creates a dependency that this program cannot process non-ascii encoding
 			return symbol == token.Character[0]
 		default:
-			panic(fmt.Sprintf("Cannot convert SingleCharacter to NFA. Character: (%s)", token.Character))
+			panic(fmt.Sprintf("Cannot return symbol compliant function. Character: (%s)", token.Character))
 		}
 	}
 }

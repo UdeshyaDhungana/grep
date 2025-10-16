@@ -20,6 +20,10 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) []matc
 			positiveGroupExpression, n := ParsePositiveGroupExpression(tokens[i+1:])
 			matchExpressions = append(matchExpressions, positiveGroupExpression)
 			i += n
+		case tokenizer.OpenNegativeGroup:
+			negativeGroupExpression, n := ParseNegativeGroupExpression(tokens[i+1:])
+			matchExpressions = append(matchExpressions, negativeGroupExpression)
+			i += n
 		case tokenizer.AlphaNumeric, tokenizer.Digit, tokenizer.Literal:
 			matchExpressions = append(matchExpressions, &matchexpression.SingleCharacter{
 				Token: token,
@@ -51,4 +55,25 @@ func ParsePositiveGroupExpression(tokens []tokenizer.Token) (*matchexpression.Po
 
 	// One for ']' as well
 	return positiveGroup, i + 1
+}
+
+// ParseNegativeGroupExpression returns a positive group expression and the number of tokens consumed
+func ParseNegativeGroupExpression(tokens []tokenizer.Token) (*matchexpression.NegativeGroup, int) {
+	negativeGroup := &matchexpression.NegativeGroup{}
+	i := 0
+
+	for tokens[i].Type != tokenizer.CloseGroup {
+		if tokens[i].Type != tokenizer.Literal {
+			panic("Positive character group has other than literal token")
+		}
+
+		negativeGroup.ListOfAvoids = append(negativeGroup.ListOfAvoids, matchexpression.SingleCharacter{
+			Token: tokens[i],
+		})
+
+		i++
+	}
+
+	// One for ']' as well
+	return negativeGroup, i + 1
 }
