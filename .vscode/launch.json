@@ -4,7 +4,7 @@
       {
         "label": "build",
         "type": "shell",
-        "command": "go build -o main.go",
+        "command": "go build app/main.go",
         "group": {
           "kind": "build",
           "isDefault": true
