@@ -9,6 +9,7 @@ const (
 	Literal = iota
 	Digit
 	AlphaNumeric
+	WildCardDot
 	// Character Groups
 	OpenPositiveGroup
 	OpenNegativeGroup
@@ -63,6 +64,8 @@ func Tokenize(pattern string) []Token {
 			tokens = append(tokens, Token{Type: KleenePlus})
 		case '?':
 			tokens = append(tokens, Token{Type: ZeroOrOne})
+		case '.':
+			tokens = append(tokens, Token{Type: WildCardDot})
 		case '[':
 			// See next character for Negative group case
 			if i == len(pattern)-1 {

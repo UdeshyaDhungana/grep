@@ -19,6 +19,8 @@ func getSymbolCompliantFunction(token tokenizer.Token) func(symbol byte) bool {
 			}
 			// This creates a dependency that this program cannot process non-ascii encoding
 			return symbol == token.Character[0]
+		case tokenizer.WildCardDot:
+			return true
 		default:
 			panic(fmt.Sprintf("Cannot return symbol compliant function. Character: (%s)", token.Character))
 		}

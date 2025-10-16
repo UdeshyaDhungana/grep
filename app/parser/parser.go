@@ -19,6 +19,11 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 	for i := 0; i < len(tokens); i++ {
 		token := tokens[i]
 		switch token.Type {
+		// Single Character tokens
+		case tokenizer.AlphaNumeric, tokenizer.Digit, tokenizer.Literal, tokenizer.WildCardDot:
+			expressionsSoFar = append(expressionsSoFar, &matchexpression.SingleCharacter{
+				Token: token,
+			})
 		case tokenizer.OpenPositiveGroup:
 			positiveGroupExpression, n := ParsePositiveGroupExpression(tokens[i+1:])
 			expressionsSoFar = append(expressionsSoFar, positiveGroupExpression)
@@ -27,10 +32,6 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 			negativeGroupExpression, n := ParseNegativeGroupExpression(tokens[i+1:])
 			expressionsSoFar = append(expressionsSoFar, negativeGroupExpression)
 			i += n
-		case tokenizer.AlphaNumeric, tokenizer.Digit, tokenizer.Literal:
-			expressionsSoFar = append(expressionsSoFar, &matchexpression.SingleCharacter{
-				Token: token,
-			})
 		case tokenizer.StartAnchor:
 			withStartAnchor = true
 		case tokenizer.EndAnchor:
