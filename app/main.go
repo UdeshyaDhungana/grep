@@ -41,7 +41,7 @@ func matchLine(line []byte, pattern string) bool {
 
 	tokens := tokenizer.Tokenize(pattern)
 
-	matchExpressions := parser.Parse(tokens, nil)
+	matchExpressions, withStartAnchor := parser.Parse(tokens, nil)
 
 	nfas := []*nfa.NFA{}
 
@@ -52,10 +52,15 @@ func matchLine(line []byte, pattern string) bool {
 
 	finalNFA := nfa.ConcatList(nfas)
 
+	if withStartAnchor {
+		return finalNFA.Process(line)
+	}
+
 	for i := range line {
 		if finalNFA.Process(line[i:]) {
 			return true
 		}
 	}
+
 	return false
 }

@@ -9,7 +9,10 @@ import (
 
 // Match Expressions
 
-func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) []matchexpression.Expression {
+func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]matchexpression.Expression, bool) {
+
+	withStartAnchor := false
+	// hasEndAnchor := false
 
 	matchExpressions := []matchexpression.Expression{}
 
@@ -28,12 +31,14 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) []matc
 			matchExpressions = append(matchExpressions, &matchexpression.SingleCharacter{
 				Token: token,
 			})
+		case tokenizer.StartAnchor:
+			withStartAnchor = true
 		default:
 			panic(fmt.Sprintf("Token type not handled. Type: %d", token.Type))
 		}
 	}
 
-	return matchExpressions
+	return matchExpressions, withStartAnchor
 }
 
 // ParsePositiveGroupExpression returns a positive group expression and the number of tokens consumed
