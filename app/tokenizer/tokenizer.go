@@ -5,22 +5,30 @@ import (
 )
 
 const (
-	StartAnchor = iota
-	EndAnchor
-	OpenParenthesis
-	CloseParenthesis
-	Alternation
+	// Single Matches
+	Literal = iota
+	Digit
+	AlphaNumeric
+	// Character Groups
 	OpenPositiveGroup
 	OpenNegativeGroup
 	CloseGroup
-	Digit
-	AlphaNumeric
+	// Start and End Anchors
+	StartAnchor
+	EndAnchor
+	// Grouping
+	OpenParenthesis
+	CloseParenthesis
+	// Alternation
+	Alternation
+	// Quantifiers
 	QuantifierStart
 	QuantifierEnd
-	Comma
 	KleenePlus
 	KleeneStar
-	Literal
+	ZeroOrOne
+	// Extras
+	Comma
 )
 
 type Token struct {
@@ -53,6 +61,8 @@ func Tokenize(pattern string) []Token {
 			tokens = append(tokens, Token{Type: QuantifierEnd})
 		case '+':
 			tokens = append(tokens, Token{Type: KleenePlus})
+		case '?':
+			tokens = append(tokens, Token{Type: ZeroOrOne})
 		case '[':
 			// See next character for Negative group case
 			if i == len(pattern)-1 {

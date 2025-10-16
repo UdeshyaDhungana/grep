@@ -73,10 +73,8 @@ func (n *NFA) IsAccepting(stateID StateID) bool {
 }
 
 func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
-	// Step 1: start from epsilon-closure of the start state
 	currentStates := n.EpsilonClosure([]StateID{n.Start})
 
-	// Step 2: consume each symbol
 	for _, ch := range inputText {
 
 		// We are in the middle of the text, so if are in accepting state
@@ -89,7 +87,7 @@ func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 
 		next := make(map[StateID]bool)
 
-		// For each active state, collect reachable states
+		// collect reachable states
 		for stateID := range currentStates {
 			state := n.States[stateID]
 			for _, t := range state.Transitions {
@@ -103,6 +101,7 @@ func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 		if len(next) == 0 {
 			return false // no transition possible — fail early
 		}
+
 		var nextSlice []StateID
 		for id := range next {
 			nextSlice = append(nextSlice, id)
@@ -110,7 +109,7 @@ func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 		currentStates = n.EpsilonClosure(nextSlice)
 	}
 
-	// Step 3: accept if any current state is accepting
+	// accept if any current state is accepting
 	// Every text in inputText will have been processed by now, so endAnchor will play no role here
 	for stateID := range currentStates {
 		if n.States[stateID].IsAccepting {

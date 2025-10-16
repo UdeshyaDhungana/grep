@@ -14,21 +14,21 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 	withStartAnchor := false
 	withEndAnchor := false
 
-	matchExpressions := []matchexpression.Expression{}
+	expressionsSoFar := []matchexpression.Expression{}
 
 	for i := 0; i < len(tokens); i++ {
 		token := tokens[i]
 		switch token.Type {
 		case tokenizer.OpenPositiveGroup:
 			positiveGroupExpression, n := ParsePositiveGroupExpression(tokens[i+1:])
-			matchExpressions = append(matchExpressions, positiveGroupExpression)
+			expressionsSoFar = append(expressionsSoFar, positiveGroupExpression)
 			i += n
 		case tokenizer.OpenNegativeGroup:
 			negativeGroupExpression, n := ParseNegativeGroupExpression(tokens[i+1:])
-			matchExpressions = append(matchExpressions, negativeGroupExpression)
+			expressionsSoFar = append(expressionsSoFar, negativeGroupExpression)
 			i += n
 		case tokenizer.AlphaNumeric, tokenizer.Digit, tokenizer.Literal:
-			matchExpressions = append(matchExpressions, &matchexpression.SingleCharacter{
+			expressionsSoFar = append(expressionsSoFar, &matchexpression.SingleCharacter{
 				Token: token,
 			})
 		case tokenizer.StartAnchor:
@@ -39,22 +39,15 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 			}
 			withEndAnchor = true
 		case tokenizer.KleenePlus:
-			if len(matchExpressions) == 0 {
-				panic("Kleene plus applied without preceeding expression")
-			}
-			lastExpression := matchExpressions[len(matchExpressions)-1]
-			matchExpressions = matchExpressions[:len(matchExpressions)-1]
-			matchExpressions = append(matchExpressions, &matchexpression.Quantifier{
-				Minimum:         1,
-				Maximum:         -1,
-				MatchExpression: lastExpression,
-			})
+			ApplyQuantifierToPreviousExpression(expressionsSoFar, 1, -1)
+		case tokenizer.ZeroOrOne:
+			ApplyQuantifierToPreviousExpression(expressionsSoFar, 0, 1)
 		default:
 			panic(fmt.Sprintf("Token type not handled. Type: %d", token.Type))
 		}
 	}
 
-	return matchExpressions, withStartAnchor, withEndAnchor
+	return expressionsSoFar, withStartAnchor, withEndAnchor
 }
 
 // ParsePositiveGroupExpression returns a positive group expression and the number of tokens consumed

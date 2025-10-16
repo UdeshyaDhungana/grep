@@ -104,6 +104,17 @@ func (a *Quantifier) NFA() *nfa.NFA {
 		return expressionNFA
 	}
 
+	// Case of 0/1 (?) : Add epsilon trasition from start state to all final states
+	if a.Minimum == 0 && a.Maximum == 1 {
+		expressionNFA := a.MatchExpression.NFA()
+		for _, s := range expressionNFA.States {
+			if s.IsAccepting {
+				expressionNFA.AddTransition(expressionNFA.Start, s.ID, nil)
+			}
+		}
+		return expressionNFA
+	}
+
 	// Kleene star case
 	if a.Minimum == 0 && a.Maximum == -1 {
 		return nil
