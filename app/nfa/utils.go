@@ -1,36 +1,37 @@
 package nfa
 
+import (
+	"maps"
+)
+
 // Concat combines two NFAs so that the result accepts strings in L(nfa1)L(nfa2).
 func Concat(nfa1, nfa2 *NFA) *NFA {
-	// Offset nfa2’s state IDs to avoid collisions
-	offset := nfa1.nextState
+	latterAcceptingStates := []StateID{}
+
 	for _, s := range nfa2.States {
-		newID := s.ID + offset
-		newState := &State{
-			ID:          newID,
-			IsAccepting: s.IsAccepting,
+		if s.IsAccepting {
+			latterAcceptingStates = append(latterAcceptingStates, s.ID)
 		}
-		for _, t := range s.Transitions {
-			newState.Transitions = append(newState.Transitions, Transition{
-				SymbolFunc: t.SymbolFunc,
-				To:         t.To + offset,
-			})
-		}
-		nfa1.States[newID] = newState
 	}
+
+	// Merge states from nfa2 into nfa1
+	maps.Copy(nfa1.States, nfa2.States)
 
 	// Connect accept states of nfa1 to start of nfa2 via ε
 	for _, s := range nfa1.States {
 		if s.IsAccepting {
 			s.IsAccepting = false
-			nfa1.AddTransition(s.ID, nfa2.Start+offset, nil)
+			nfa1.AddTransition(s.ID, nfa2.Start, nil)
 		}
 	}
 
-	// Update bookkeeping
-	nfa1.nextState += nfa2.nextState
+	// Re-enable the accepting states
+	for _, id := range latterAcceptingStates {
+		if state, ok := nfa1.States[id]; ok {
+			state.IsAccepting = true
+		}
+	}
 
-	// nfa1’s accept states are now nfa2’s accept states
 	return nfa1
 }
 

@@ -1,6 +1,8 @@
 package nfa
 
-type StateID int
+import "github.com/google/uuid"
+
+type StateID string
 
 type Transition struct {
 	// If a symbol satisfies the function, there exists a transition
@@ -15,9 +17,8 @@ type State struct {
 }
 
 type NFA struct {
-	States    map[StateID]*State
-	Start     StateID
-	nextState StateID // used internally for assigning new IDs
+	States map[StateID]*State
+	Start  StateID
 }
 
 func New() *NFA {
@@ -25,10 +26,9 @@ func New() *NFA {
 }
 
 func (n *NFA) AddState(isAccepting bool) StateID {
-	id := n.nextState
-	n.nextState++
-	n.States[id] = &State{ID: id, IsAccepting: isAccepting}
-	return id
+	id := uuid.New()
+	n.States[StateID(id.String())] = &State{ID: StateID(id.String()), IsAccepting: isAccepting}
+	return StateID(id.String())
 }
 
 func (n *NFA) AddTransition(from, to StateID, symbolFunc func(symbol byte) bool) {
@@ -36,25 +36,35 @@ func (n *NFA) AddTransition(from, to StateID, symbolFunc func(symbol byte) bool)
 	s.Transitions = append(s.Transitions, Transition{SymbolFunc: symbolFunc, To: to})
 }
 
-// EpsilonEnclosure is not yet tested
-func (n *NFA) EpsilonClosure(states []StateID) map[StateID]bool {
-	closure := make(map[StateID]bool)
-	var dfs func(StateID)
-	dfs = func(id StateID) {
-		if closure[id] {
-			return
+func (n *NFA) EpsilonClosure(startStates []StateID) map[StateID]bool {
+	// Set to store all states reachable via epsilon transitions
+	reachable := make(map[StateID]bool)
+
+	// Recursive helper to explore epsilon transitions
+	var visit func(StateID)
+	visit = func(current StateID) {
+		if reachable[current] {
+			return // already visited
 		}
-		closure[id] = true
-		for _, t := range n.States[id].Transitions {
-			if t.SymbolFunc == nil {
-				dfs(t.To)
+
+		reachable[current] = true
+
+		// Follow all epsilon transitions from the current state
+		if n.States[current].Transitions != nil {
+			for _, transition := range n.States[current].Transitions {
+				if transition.SymbolFunc == nil {
+					visit(transition.To)
+				}
 			}
 		}
 	}
-	for _, id := range states {
-		dfs(id)
+
+	// Start DFS from each initial state
+	for _, stateID := range startStates {
+		visit(stateID)
 	}
-	return closure
+
+	return reachable
 }
 
 func (n *NFA) IsAccepting(stateID StateID) bool {

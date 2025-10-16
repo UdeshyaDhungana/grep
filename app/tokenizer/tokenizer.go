@@ -73,6 +73,8 @@ func Tokenize(pattern string) []Token {
 			case 'd':
 				tokens = append(tokens, Token{Type: Digit})
 				i += 1
+			case '\\':
+				tokens = append(tokens, Token{Type: Literal, Character: "\\"})
 			default:
 				panic(fmt.Sprintf("Unknown escape sequence provided. Pattern: %s", pattern))
 			}

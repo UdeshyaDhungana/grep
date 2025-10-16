@@ -45,6 +45,7 @@ func (a *PositiveGroup) NFA() *nfa.NFA {
 
 	startState := nfa.AddState(false)
 	endState := nfa.AddState(true)
+	nfa.Start = startState
 
 	for _, match := range a.ListOfMatches {
 		nfa.AddTransition(startState, endState, getSymbolCompliantFunction(match.Token))
@@ -62,6 +63,7 @@ func (a *NegativeGroup) NFA() *nfa.NFA {
 
 	startState := nfa.AddState(false)
 	endState := nfa.AddState(true)
+	nfa.Start = startState
 
 	nfa.AddTransition(startState, endState, func(symbol byte) bool {
 		avoidList := []byte{}
@@ -101,6 +103,8 @@ func (a *SingleCharacter) NFA() *nfa.NFA {
 
 	startState := nfa.AddState(false)
 	endState := nfa.AddState(true)
+
+	nfa.Start = startState
 
 	nfa.AddTransition(startState, endState, getSymbolCompliantFunction(a.Token))
 

@@ -28,7 +28,7 @@ func main() {
 	ok := matchLine(line, pattern)
 
 	// Use this for debugging
-	// ok := matchLine([]byte("orange"), `\w`)
+	// ok := matchLine([]byte("sally has 3 apples"), `\d apple`)
 
 	if !ok {
 		os.Exit(1)
@@ -46,7 +46,8 @@ func matchLine(line []byte, pattern string) bool {
 	nfas := []*nfa.NFA{}
 
 	for _, matchExpression := range matchExpressions {
-		nfas = append(nfas, matchExpression.NFA())
+		currentNFA := matchExpression.NFA()
+		nfas = append(nfas, currentNFA)
 	}
 
 	finalNFA := nfa.ConcatList(nfas)
