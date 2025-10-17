@@ -101,6 +101,8 @@ type Quantifier struct {
 // NFA provides NFA for Quantified expressions
 // We may need to add extra start and end state if any bugs arise in the future
 // This one I wrote in pure vibe (Not chatGPT, I just felt it'd work, let's see)
+// All these cases can be combined into a single algorithm, but it'd be very hard to read it
+// Let's keep code readable
 func (a *Quantifier) NFA() *nfa.NFA {
 	// Kleene Plus case: Add epsilon transition from all the final states to the initial states
 	if a.Minimum == 1 && a.Maximum == -1 {
@@ -147,6 +149,9 @@ func (a *Quantifier) NFA() *nfa.NFA {
 	if a.Maximum == -1 {
 		return nfa.RepeatAtLeast(a.MatchExpression.NFA(), a.Minimum)
 	}
+
+	// For {n,m} case
+	return nfa.RepeatBetween(a.MatchExpression.NFA(), a.Minimum, a.Maximum)
 
 	return nil
 }

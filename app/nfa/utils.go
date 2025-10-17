@@ -1,6 +1,7 @@
 package nfa
 
 import (
+	"fmt"
 	"maps"
 )
 
@@ -163,7 +164,7 @@ func RepeatAtLeast(e *NFA, n int) *NFA {
 
 	// 1) Make n clones of e
 	clones := make([]*NFA, 0, n)
-	for i := 0; i < n; i++ {
+	for range n {
 		clones = append(clones, Clone(e))
 	}
 
@@ -192,6 +193,38 @@ func RepeatAtLeast(e *NFA, n int) *NFA {
 	for _, st := range lastClone.States {
 		if st.IsAccepting {
 			result.AddTransition(st.ID, lastClone.Start, nil)
+		}
+	}
+
+	return result
+}
+
+func RepeatBetween(e *NFA, min, max int) *NFA {
+	if min < 1 || max < 1 || max < min {
+		panic(fmt.Sprintf("RepeatBetween: invalid range. Min=%d, Max=%d", min, max))
+	}
+
+	result := New()
+
+	initialState := result.AddState(false)
+	acceptingState := result.AddState(true)
+	result.Start = initialState
+
+	for count := min; count <= max; count++ {
+		repeated := RepeatExactly(e, count)
+
+		repeated = Clone(repeated)
+
+		for _, st := range repeated.States {
+			result.States[st.ID] = st
+		}
+
+		result.AddTransition(initialState, repeated.Start, nil)
+
+		for _, st := range repeated.States {
+			if st.IsAccepting {
+				result.AddTransition(st.ID, acceptingState, nil)
+			}
 		}
 	}
 
