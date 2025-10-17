@@ -90,3 +90,67 @@ func UnionList(nfas []*NFA) *NFA {
 
 	return result
 }
+
+// Clone clones a NFA and returns a new one
+// It re-assigns the IDs
+func Clone(src *NFA) *NFA {
+	cloned := New()
+	idMap := make(map[StateID]StateID)
+
+	// Create cloned states with new IDs
+	for _, oldState := range src.States {
+		newID := cloned.AddState(oldState.IsAccepting)
+		idMap[oldState.ID] = newID
+	}
+
+	// Copy transitions (remap IDs)
+	for _, oldState := range src.States {
+		for _, t := range oldState.Transitions {
+			newFrom := idMap[oldState.ID]
+			newTo := idMap[t.To]
+			cloned.AddTransition(newFrom, newTo, t.SymbolFunc)
+		}
+	}
+
+	// Set new start
+	cloned.Start = idMap[src.Start]
+
+	return cloned
+}
+
+// RepeatExactly returns an NFA that accepts exactly n repetitions of e.
+// It clones e n times (so states are distinct), concatenates them,
+// and ensures only the last repetition's accepting states remain accepting.
+func RepeatExactly(e *NFA, n int) *NFA {
+	if n <= 0 {
+		panic("RepeatExactly: n must be positive")
+	}
+
+	// 1) Make n clones of e
+	clones := make([]*NFA, 0, n)
+	for range n {
+		clones = append(clones, Clone(e))
+	}
+
+	// 2) Collect accepting state IDs of all but the last clone
+	finalIDsToDisable := make([]StateID, 0)
+	for i := 0; i < n-1; i++ {
+		for _, st := range clones[i].States {
+			if st.IsAccepting {
+				finalIDsToDisable = append(finalIDsToDisable, st.ID)
+			}
+		}
+	}
+
+	// 3) Concatenate all clones into one NFA
+	result := ConcatList(clones) // assumes len(clones) >= 1
+
+	// 4) After concatenation, disable the recorded accepting states on the merged NFA
+	for _, id := range finalIDsToDisable {
+		if st, ok := result.States[id]; ok {
+			st.IsAccepting = false
+		}
+	}
+
+	return result
+}

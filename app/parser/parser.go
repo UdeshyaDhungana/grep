@@ -2,6 +2,7 @@ package parser
 
 import (
 	"fmt"
+	"strconv"
 
 	matchexpression "github.com/codecrafters-io/grep-starter-go/app/match_expression"
 	"github.com/codecrafters-io/grep-starter-go/app/tokenizer"
@@ -37,15 +38,19 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 				panic("StartAnchor encountered at the middle of token sequence")
 			}
 			withStartAnchor = true
-		case tokenizer.OpenParenthesis:
-			alternationExpression, n := ParseAlternationExpression(tokens[i+1:])
-			expressionsSoFar = append(expressionsSoFar, alternationExpression)
-			i += n
 		case tokenizer.EndAnchor:
 			if i != len(tokens)-1 {
 				panic("End anchor is not at the end of the pattern")
 			}
 			withEndAnchor = true
+		case tokenizer.OpenParenthesis:
+			alternationExpression, n := ParseAlternationExpression(tokens[i+1:])
+			expressionsSoFar = append(expressionsSoFar, alternationExpression)
+			i += n
+		case tokenizer.QuantifierStart:
+			quantifierExpression, n := ParseQuantifierExpression(tokens[i+1:])
+			ApplyQuantifierToPreviousExpression(expressionsSoFar, quantifierExpression.Minimum, quantifierExpression.Maximum)
+			i += n
 		case tokenizer.KleenePlus:
 			ApplyQuantifierToPreviousExpression(expressionsSoFar, 1, -1)
 		case tokenizer.KleeneStar:
@@ -133,4 +138,34 @@ loop_end:
 	return &matchexpression.Alternation{
 		Options: expressionsSequence,
 	}, tokensCount
+}
+
+// ParseQuantifierExpression returns a quantifier expression group with min and max value
+// It is the job of the calling function to assign the appropriate expression to the quantifier expression
+func ParseQuantifierExpression(tokens []tokenizer.Token) (*matchexpression.Quantifier, int) {
+	tokensForCount := []tokenizer.Token{}
+	tokensCounsumed := 0
+
+	for _, tok := range tokens {
+		tokensCounsumed += 1
+		if tok.Type == tokenizer.QuantifierEnd {
+			break
+		}
+		if tok.Type != tokenizer.Literal || (tok.Character[0] < '0' || tok.Character[0] > '9') {
+			panic("Non-literal or non-digit character found inside quantifier")
+		}
+		tokensForCount = append(tokensForCount, tok)
+	}
+
+	countString := ""
+
+	for _, tok := range tokensForCount {
+		countString += tok.Character
+	}
+
+	count, _ := strconv.Atoi(countString)
+	return &matchexpression.Quantifier{
+		Minimum: count,
+		Maximum: count,
+	}, tokensCounsumed
 }

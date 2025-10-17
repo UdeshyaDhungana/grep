@@ -138,6 +138,11 @@ func (a *Quantifier) NFA() *nfa.NFA {
 		return expressionNFA
 	}
 
+	// Minimum == maximum case
+	if a.Minimum == a.Maximum {
+		return nfa.RepeatExactly(a.MatchExpression.NFA(), a.Minimum)
+	}
+
 	return nil
 }
 

@@ -28,7 +28,7 @@ func main() {
 	ok := matchLine(line, pattern)
 
 	// Use this for debugging
-	// ok := matchLine([]byte("cherry"), `cherry*`)
+	// ok := matchLine([]byte("cherryyy"), `cherryy{2}`)
 
 	if !ok {
 		os.Exit(1)
