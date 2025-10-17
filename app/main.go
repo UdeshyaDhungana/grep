@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/codecrafters-io/grep-starter-go/app/nfa"
+	matchexpression "github.com/codecrafters-io/grep-starter-go/app/match_expression"
 	"github.com/codecrafters-io/grep-starter-go/app/parser"
 	"github.com/codecrafters-io/grep-starter-go/app/tokenizer"
 )
@@ -28,7 +28,7 @@ func main() {
 	ok := matchLine(line, pattern)
 
 	// Use this for debugging
-	// ok := matchLine([]byte("I see 1 cat"), `^I see \d+ (cat|dog)s?$`)
+	// ok := matchLine([]byte("cherry"), `cherry*`)
 
 	if !ok {
 		os.Exit(1)
@@ -43,21 +43,16 @@ func matchLine(line []byte, pattern string) bool {
 
 	matchExpressions, withStartAnchor, withEndAnchor := parser.Parse(tokens, nil)
 
-	nfas := []*nfa.NFA{}
+	expressionSequence := matchexpression.ExpressionsSequence(matchExpressions)
 
-	for _, matchExpression := range matchExpressions {
-		currentNFA := matchExpression.NFA()
-		nfas = append(nfas, currentNFA)
-	}
-
-	finalNFA := nfa.ConcatList(nfas)
+	nfa := expressionSequence.NFA()
 
 	if withStartAnchor {
-		return finalNFA.Process(line, withEndAnchor)
+		return nfa.Process(line, withEndAnchor)
 	}
 
 	for i := range line {
-		if finalNFA.Process(line[i:], withEndAnchor) {
+		if nfa.Process(line[i:], withEndAnchor) {
 			return true
 		}
 	}

@@ -33,6 +33,9 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 			expressionsSoFar = append(expressionsSoFar, negativeGroupExpression)
 			i += n
 		case tokenizer.StartAnchor:
+			if i != 0 {
+				panic("StartAnchor encountered at the middle of token sequence")
+			}
 			withStartAnchor = true
 		case tokenizer.OpenParenthesis:
 			alternationExpression, n := ParseAlternationExpression(tokens[i+1:])
@@ -45,6 +48,8 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 			withEndAnchor = true
 		case tokenizer.KleenePlus:
 			ApplyQuantifierToPreviousExpression(expressionsSoFar, 1, -1)
+		case tokenizer.KleeneStar:
+			ApplyQuantifierToPreviousExpression(expressionsSoFar, 0, -1)
 		case tokenizer.ZeroOrOne:
 			ApplyQuantifierToPreviousExpression(expressionsSoFar, 0, 1)
 		default:

@@ -62,6 +62,8 @@ func Tokenize(pattern string) []Token {
 			tokens = append(tokens, Token{Type: QuantifierEnd})
 		case '+':
 			tokens = append(tokens, Token{Type: KleenePlus})
+		case '*':
+			tokens = append(tokens, Token{Type: KleeneStar})
 		case '?':
 			tokens = append(tokens, Token{Type: ZeroOrOne})
 		case '.':

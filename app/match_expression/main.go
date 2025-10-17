@@ -126,7 +126,16 @@ func (a *Quantifier) NFA() *nfa.NFA {
 
 	// Kleene star case
 	if a.Minimum == 0 && a.Maximum == -1 {
-		return nil
+		expressionNFA := a.MatchExpression.NFA()
+		for _, s := range expressionNFA.States {
+			// Add empty transitions from start state to all end states
+			// And add empty transitions from all end states to start state
+			if s.IsAccepting {
+				expressionNFA.AddTransition(expressionNFA.Start, s.ID, nil)
+				expressionNFA.AddTransition(s.ID, expressionNFA.Start, nil)
+			}
+		}
+		return expressionNFA
 	}
 
 	return nil
