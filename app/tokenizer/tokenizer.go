@@ -28,8 +28,6 @@ const (
 	KleenePlus
 	KleeneStar
 	ZeroOrOne
-	// Extras
-	Comma
 )
 
 type Token struct {

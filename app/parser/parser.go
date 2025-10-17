@@ -140,32 +140,75 @@ loop_end:
 	}, tokensCount
 }
 
-// ParseQuantifierExpression returns a quantifier expression group with min and max value
-// It is the job of the calling function to assign the appropriate expression to the quantifier expression
+// ParseQuantifierExpression parses the expression of the forms {n}, {n,}, {n,m}
 func ParseQuantifierExpression(tokens []tokenizer.Token) (*matchexpression.Quantifier, int) {
-	tokensForCount := []tokenizer.Token{}
-	tokensCounsumed := 0
+	tokensForMin := []tokenizer.Token{}
+	tokensForMax := []tokenizer.Token{}
+	tokensConsumed := 0
+	foundComma := false
 
 	for _, tok := range tokens {
-		tokensCounsumed += 1
+		tokensConsumed++
+
 		if tok.Type == tokenizer.QuantifierEnd {
 			break
 		}
-		if tok.Type != tokenizer.Literal || (tok.Character[0] < '0' || tok.Character[0] > '9') {
-			panic("Non-literal or non-digit character found inside quantifier")
+
+		if tok.Type == tokenizer.Literal && tok.Character[0] == ',' {
+			foundComma = true
+			continue
 		}
-		tokensForCount = append(tokensForCount, tok)
+
+		if tok.Type != tokenizer.Literal || len(tok.Character) == 0 || tok.Character[0] < '0' || tok.Character[0] > '9' {
+			panic(fmt.Sprintf("Invalid character '%s' in quantifier", tok.Character))
+		}
+
+		if !foundComma {
+			tokensForMin = append(tokensForMin, tok)
+		} else {
+			tokensForMax = append(tokensForMax, tok)
+		}
 	}
 
-	countString := ""
-
-	for _, tok := range tokensForCount {
-		countString += tok.Character
+	// Convert rune slices to integers
+	toInt := func(toks []tokenizer.Token) (int, bool) {
+		if len(toks) == 0 {
+			return 0, false
+		}
+		str := ""
+		for _, t := range toks {
+			str += t.Character
+		}
+		val, err := strconv.Atoi(str)
+		if err != nil {
+			panic(fmt.Sprintf("Invalid number in quantifier: %v", err))
+		}
+		return val, true
 	}
 
-	count, _ := strconv.Atoi(countString)
-	return &matchexpression.Quantifier{
-		Minimum: count,
-		Maximum: count,
-	}, tokensCounsumed
+	min, _ := toInt(tokensForMin)
+	max, hasMax := toInt(tokensForMax)
+
+	switch {
+	case !foundComma:
+		// Case: {n}
+		return &matchexpression.Quantifier{
+			Minimum: min,
+			Maximum: min,
+		}, tokensConsumed
+
+	case foundComma && !hasMax:
+		// Case: {n,}
+		return &matchexpression.Quantifier{
+			Minimum: min,
+			Maximum: -1, // -1 means "unbounded"
+		}, tokensConsumed
+
+	default:
+		// Case: {n,m}
+		return &matchexpression.Quantifier{
+			Minimum: min,
+			Maximum: max,
+		}, tokensConsumed
+	}
 }

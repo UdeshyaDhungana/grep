@@ -154,3 +154,46 @@ func RepeatExactly(e *NFA, n int) *NFA {
 
 	return result
 }
+
+// RepeatAtleast returns an NFA that accepts at least n repetitions of e.
+func RepeatAtLeast(e *NFA, n int) *NFA {
+	if n <= 0 {
+		panic("RepeatAtLeast: n must be positive")
+	}
+
+	// 1) Make n clones of e
+	clones := make([]*NFA, 0, n)
+	for i := 0; i < n; i++ {
+		clones = append(clones, Clone(e))
+	}
+
+	// 2) Collect accepting state IDs of all but the last clone
+	finalIDsToDisable := make([]StateID, 0)
+	for i := 0; i < n-1; i++ {
+		for _, st := range clones[i].States {
+			if st.IsAccepting {
+				finalIDsToDisable = append(finalIDsToDisable, st.ID)
+			}
+		}
+	}
+
+	// 3) Concatenate all clones into one NFA
+	result := ConcatList(clones)
+
+	// 4) Disable accepting states of all but the last clone
+	for _, id := range finalIDsToDisable {
+		if st, ok := result.States[id]; ok {
+			st.IsAccepting = false
+		}
+	}
+
+	// 5) Add ε-transitions from last clone's accepting states back to its start
+	lastClone := clones[len(clones)-1]
+	for _, st := range lastClone.States {
+		if st.IsAccepting {
+			result.AddTransition(st.ID, lastClone.Start, nil)
+		}
+	}
+
+	return result
+}
