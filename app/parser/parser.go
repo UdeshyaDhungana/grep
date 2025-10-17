@@ -34,6 +34,10 @@ func Parse(tokens []tokenizer.Token, previous matchexpression.Expression) ([]mat
 			i += n
 		case tokenizer.StartAnchor:
 			withStartAnchor = true
+		case tokenizer.OpenParenthesis:
+			alternationExpression, n := ParseAlternationExpression(tokens[i+1:])
+			expressionsSoFar = append(expressionsSoFar, alternationExpression)
+			i += n
 		case tokenizer.EndAnchor:
 			if i != len(tokens)-1 {
 				panic("End anchor is not at the end of the pattern")
@@ -91,4 +95,37 @@ func ParseNegativeGroupExpression(tokens []tokenizer.Token) (*matchexpression.Ne
 
 	// One for ']' as well
 	return negativeGroup, i + 1
+}
+
+// ParseAlternationExpression returns an alternation character group
+// Limitation: This is not recursive
+func ParseAlternationExpression(tokens []tokenizer.Token) (*matchexpression.Alternation, int) {
+	expressionsSequence := []matchexpression.ExpressionsSequence{}
+	currentExpressionSequence := matchexpression.ExpressionsSequence{}
+	tokensCount := 0
+
+	for _, tok := range tokens {
+		tokensCount += 1
+		switch tok.Type {
+		case tokenizer.Alternation:
+			expressionsSequence = append(expressionsSequence, currentExpressionSequence)
+			// Reset current expression sequence
+			currentExpressionSequence = matchexpression.ExpressionsSequence{}
+		case tokenizer.CloseParenthesis:
+			expressionsSequence = append(expressionsSequence, currentExpressionSequence)
+			goto loop_end
+		default:
+			if !matchexpression.IsSingleCharacterToken(tok) {
+				panic("Current implementation is unable to handle non-SingleCharacterToken inside alternation expression")
+			}
+			currentExpressionSequence = append(currentExpressionSequence, &matchexpression.SingleCharacter{
+				Token: tok,
+			})
+		}
+	}
+
+loop_end:
+	return &matchexpression.Alternation{
+		Options: expressionsSequence,
+	}, tokensCount
 }

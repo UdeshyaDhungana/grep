@@ -12,28 +12,37 @@ type Expression interface {
 	NFA() *nfa.NFA
 }
 
-type StartAnchor struct {
-	MatchExpression Expression
-}
+type ExpressionsSequence []Expression
 
-func (a *StartAnchor) NFA() {
+func (a *ExpressionsSequence) NFA() *nfa.NFA {
+	nfas := []*nfa.NFA{}
 
-}
+	for _, expr := range *a {
+		nfas = append(nfas, expr.NFA())
+	}
 
-type EndAnchor struct {
-	MatchExpression Expression
-}
-
-func (a *EndAnchor) NFA() {
-
+	return nfa.ConcatList(nfas)
 }
 
 type Alternation struct {
-	Options []Expression
+	Options []ExpressionsSequence
 }
 
-func (a *Alternation) NFA() {
+func (a *Alternation) NFA() *nfa.NFA {
+	var optionNFAs []*nfa.NFA
 
+	for _, exprSeq := range a.Options {
+		var seqNFAs []*nfa.NFA
+
+		for _, expr := range exprSeq {
+			seqNFAs = append(seqNFAs, expr.NFA())
+		}
+
+		seqNFA := nfa.ConcatList(seqNFAs)
+		optionNFAs = append(optionNFAs, seqNFA)
+	}
+
+	return nfa.UnionList(optionNFAs)
 }
 
 type PositiveGroup struct {

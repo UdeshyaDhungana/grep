@@ -26,3 +26,9 @@ func getSymbolCompliantFunction(token tokenizer.Token) func(symbol byte) bool {
 		}
 	}
 }
+
+func IsSingleCharacterToken(token tokenizer.Token) bool {
+	tokenType := token.Type
+	return (tokenType == tokenizer.Literal) || (tokenType == tokenizer.AlphaNumeric) ||
+		(tokenType == tokenizer.Digit) || (tokenType == tokenizer.WildCardDot)
+}

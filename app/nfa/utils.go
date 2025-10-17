@@ -54,3 +54,39 @@ func ConcatList(nfas []*NFA) *NFA {
 
 	return result
 }
+
+func UnionList(nfas []*NFA) *NFA {
+	if len(nfas) == 0 {
+		return nil
+	}
+
+	if len(nfas) == 1 {
+		return nfas[0]
+	}
+
+	// Create the result NFA
+	result := New()
+
+	// Create new start and accept states
+	newStart := result.AddState(false)
+	newAccept := result.AddState(true)
+	result.Start = newStart
+
+	for _, sub := range nfas {
+		// Merge states from sub NFA into result
+		maps.Copy(result.States, sub.States)
+
+		// ε-transition from new start → sub.Start
+		result.AddTransition(newStart, sub.Start, nil)
+
+		// For each accepting state in the sub NFA
+		for _, s := range sub.States {
+			if s.IsAccepting {
+				s.IsAccepting = false
+				result.AddTransition(s.ID, newAccept, nil)
+			}
+		}
+	}
+
+	return result
+}
