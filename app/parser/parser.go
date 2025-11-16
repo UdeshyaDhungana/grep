@@ -108,7 +108,7 @@ func ParseNegativeGroupExpression(tokens []tokenizer.Token) (*matchexpression.Ne
 }
 
 // ParseAlternationExpression returns an alternation character group
-// Limitation: This is not recursive
+// Limitation: This is not recursive, but enough for the use case for now. So, leaving it as it is.
 func ParseAlternationExpression(tokens []tokenizer.Token) (*matchexpression.Alternation, int) {
 	expressionsSequence := []matchexpression.ExpressionsSequence{}
 	currentExpressionSequence := matchexpression.ExpressionsSequence{}
