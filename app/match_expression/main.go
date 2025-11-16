@@ -152,8 +152,6 @@ func (a *Quantifier) NFA() *nfa.NFA {
 
 	// For {n,m} case
 	return nfa.RepeatBetween(a.MatchExpression.NFA(), a.Minimum, a.Maximum)
-
-	return nil
 }
 
 // Encompasses alphanumeric/digits/literal
