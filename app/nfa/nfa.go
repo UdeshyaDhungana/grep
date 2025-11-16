@@ -1,6 +1,8 @@
 package nfa
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+)
 
 type StateID string
 
@@ -76,6 +78,12 @@ func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 	currentStates := n.EpsilonClosure([]StateID{n.Start})
 
 	for _, ch := range inputText {
+
+		for currentState := range currentStates {
+			if !withEndAnchor && n.IsAccepting(currentState) {
+				return true
+			}
+		}
 
 		next := make(map[StateID]bool)
 
