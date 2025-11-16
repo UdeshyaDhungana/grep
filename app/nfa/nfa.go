@@ -77,6 +77,8 @@ func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 
 	for _, ch := range inputText {
 
+		stateIdsToDelete := []StateID{}
+
 		// We are in the middle of the text, so if are in accepting state
 		// it should come without endAnchor
 		for currentState := range currentStates {
@@ -90,11 +92,20 @@ func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 		// collect reachable states
 		for stateID := range currentStates {
 			state := n.States[stateID]
+
+			if len(state.Transitions) == 0 {
+				stateIdsToDelete = append(stateIdsToDelete, stateID)
+			}
+
 			for _, t := range state.Transitions {
 				if t.SymbolFunc != nil && t.SymbolFunc(ch) {
 					next[t.To] = true
 				}
 			}
+		}
+
+		for _, stateIdToDelete := range stateIdsToDelete {
+			delete(currentStates, stateIdToDelete)
 		}
 
 		// Compute epsilon-closure of next states
@@ -103,9 +114,11 @@ func (n *NFA) Process(inputText []byte, withEndAnchor bool) bool {
 		}
 
 		var nextSlice []StateID
+
 		for id := range next {
 			nextSlice = append(nextSlice, id)
 		}
+
 		currentStates = n.EpsilonClosure(nextSlice)
 	}
 
