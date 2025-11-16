@@ -5,10 +5,17 @@ import (
 	"maps"
 )
 
-// Concat combines two NFAs so that the result accepts strings in L(nfa1)L(nfa2).
 func Concat(nfa1, nfa2 *NFA) *NFA {
-	latterAcceptingStates := []StateID{}
+	// record accepting states of nfa1 (before merge)
+	formerAcceptingStates := []StateID{}
+	for _, s := range nfa1.States {
+		if s.IsAccepting {
+			formerAcceptingStates = append(formerAcceptingStates, s.ID)
+		}
+	}
 
+	// record accepting states of nfa2 (so we can re-enable them after merge)
+	latterAcceptingStates := []StateID{}
 	for _, s := range nfa2.States {
 		if s.IsAccepting {
 			latterAcceptingStates = append(latterAcceptingStates, s.ID)
@@ -18,15 +25,15 @@ func Concat(nfa1, nfa2 *NFA) *NFA {
 	// Merge states from nfa2 into nfa1
 	maps.Copy(nfa1.States, nfa2.States)
 
-	// Connect accept states of nfa1 to start of nfa2 via ε
-	for _, s := range nfa1.States {
-		if s.IsAccepting {
-			s.IsAccepting = false
-			nfa1.AddTransition(s.ID, nfa2.Start, nil)
+	// Connect accept states of nfa1 (original ones) to start of nfa2 via ε
+	for _, id := range formerAcceptingStates {
+		if st, ok := nfa1.States[id]; ok {
+			st.IsAccepting = false
+			nfa1.AddTransition(id, nfa2.Start, nil)
 		}
 	}
 
-	// Re-enable the accepting states
+	// Re-enable the accepting states from nfa2 (now present inside nfa1.States)
 	for _, id := range latterAcceptingStates {
 		if state, ok := nfa1.States[id]; ok {
 			state.IsAccepting = true
@@ -224,6 +231,7 @@ func RepeatBetween(e *NFA, min, max int) *NFA {
 		for _, st := range repeated.States {
 			if st.IsAccepting {
 				result.AddTransition(st.ID, acceptingState, nil)
+				st.IsAccepting = false
 			}
 		}
 	}
